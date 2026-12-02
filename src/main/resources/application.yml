@@ -1,0 +1,69 @@
+spring:
+  application:
+    name: ledgerline
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:ledgerline}
+    username: ${POSTGRES_USER:ledgerline}
+    password: ${POSTGRES_PASSWORD:ledgerline}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none   # Flyway owns the schema
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+    consumer:
+      auto-offset-reset: earliest
+    template:
+      observation-enabled: true   # trace context flows API -> outbox relay -> Kafka -> consumer
+    listener:
+      observation-enabled: true
+  mvc:
+    problemdetails:
+      enabled: true
+
+ledgerline:
+  kafka:
+    topic: ledger.transactions
+  security:
+    dev-tokens: ${LEDGERLINE_DEV_TOKENS:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ledgerline
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLE_RATE:1.0}
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/traces
+      export:
+        enabled: ${OTEL_EXPORT_ENABLED:false}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

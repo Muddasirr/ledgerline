@@ -1,0 +1,33 @@
+image:
+  repository: ghcr.io/muddasirr/ledgerline
+  tag: "1.0.0"
+  pullPolicy: IfNotPresent
+
+replicaCount: 2
+
+# Connection settings; secrets come from an existing Secret (e.g. synced by External Secrets)
+env:
+  POSTGRES_HOST: ledgerline-postgresql
+  REDIS_HOST: ledgerline-redis-master
+  KAFKA_BOOTSTRAP_SERVERS: ledgerline-kafka:9092
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: https://auth.example.com/realms/ledgerline
+  OTEL_EXPORT_ENABLED: "true"
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector.observability:4318
+  LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+existingSecret: ledgerline-secrets   # POSTGRES_USER, POSTGRES_PASSWORD
+
+resources:
+  requests: { cpu: 250m, memory: 512Mi }
+  limits: { memory: 768Mi }
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  minAvailable: 1
+
+serviceMonitor:
+  enabled: false

@@ -1,0 +1,16 @@
+groups:
+  - name: ledgerline
+    rules:
+      - alert: LedgerReconciliationFailed
+        expr: ledger_reconciliation_mismatches > 0
+        labels: { severity: page }
+        annotations: { summary: "Ledger invariants violated: balances no longer match entries" }
+      - alert: OutboxBacklog
+        expr: ledger_outbox_pending > 1000
+        for: 5m
+        labels: { severity: warn }
+        annotations: { summary: "Events are not reaching Kafka" }
+      - alert: HighTransferErrorRate
+        expr: sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",status=~"5.."}[5m])) > 0.1
+        for: 5m
+        labels: { severity: page }

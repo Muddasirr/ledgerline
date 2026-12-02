@@ -1,0 +1,40 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21", cache: maven }
+      # Testcontainers starts Postgres, Redis and Kafka on the runner's Docker
+      - run: ./mvnw -B verify
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: surefire-reports, path: target/surefire-reports }
+
+  helm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - run: helm lint helm/ledgerline && helm template t helm/ledgerline > /dev/null
+
+  image:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: ledgerline:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
